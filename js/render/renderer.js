@@ -1,6 +1,6 @@
 // Canvas2D renderer: arena, food, worms, faces, labels, particles, minimap
 import { TAU, clamp } from '../config.js';
-import { segSprite, shadowSprite, glowSprite, faceSprite, FACE_SCALE, drawCrown } from '../art/skins.js';
+import { segSprite, glowSprite, faceSprite, FACE_SCALE, drawCrown } from '../art/skins.js';
 import { foodSprite, orbSprite, heartSprite } from '../art/food.js';
 import { arenaTile, ARENA, TILE } from '../art/arenas.js';
 import { makeCanvas } from '../art/util.js';
@@ -26,7 +26,7 @@ export class Renderer {
   }
   setQuality(q) { this.q = q; this.resize(); this.arena && this.setArena(this.arena, true); }
   resize() {
-    const cap = { low: 1, med: 1.5, high: 2 }[this.q] || 1.5;
+    const cap = { low: 1, med: 1.25, high: 1.5 }[this.q] || 1.5;
     this.dpr = Math.min(window.devicePixelRatio || 1, cap);
     this.W = innerWidth; this.H = innerHeight;
     this.cv.width = Math.round(this.W * this.dpr); this.cv.height = Math.round(this.H * this.dpr);
@@ -50,7 +50,6 @@ export class Renderer {
     this.pattern.setTransform(new DOMMatrix([1 / this.tileQ, 0, 0, 1 / this.tileQ, 0, 0]));
     c.fillStyle = this.pattern; c.fillRect(x0, y0, x1 - x0, y1 - y0);
     const R = W.R;
-    c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.arc(0, 0, R, 0, TAU, true); c.fillStyle = this.A.dark ? 'rgba(10,0,20,.62)' : 'rgba(70,0,35,.45)'; c.fill();
     c.beginPath(); c.arc(0, 0, R, 0, TAU);
     c.lineWidth = 26; c.strokeStyle = this.A.border + '44'; c.stroke(); c.lineWidth = 9; c.strokeStyle = this.A.border; c.stroke();
     c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
@@ -63,11 +62,6 @@ export class Renderer {
     // food glow (additive) then sprites
     const t = W.t, F = W.food, vis = [];
     for (let i = 0; i < F.length; i++) { const f = F[i]; if (!f.gone && inView(f.x, f.y, 40)) vis.push(f); }
-    if (hi) {
-      c.globalCompositeOperation = 'lighter';
-      for (const f of vis) { const a = f.life < 5 ? f.life / 5 : 1, rr = f.r * (f.kind ? 2.3 : 2.8) * (1 + 0.15 * Math.sin(f.ph * 3)); c.globalAlpha = a * (f.kind ? 0.4 : 0.55); c.drawImage(glowSprite(f.col, 64), f.x - rr, f.y - rr, rr * 2, rr * 2); }
-      c.globalCompositeOperation = 'source-over';
-    }
     for (const f of vis) {
       const a = f.life < 5 ? Math.max(0, f.life / 5) * (0.6 + 0.4 * Math.sin(f.life * 12)) : 1; c.globalAlpha = a;
       const grow = Math.min(1, (t - f.born) * 3 + 0.2);
@@ -114,11 +108,6 @@ export class Renderer {
     c.globalAlpha = 1;
     // vignette
     c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    if (!this.vig || this.vig.w !== this.W || this.vig.h !== this.H) {
-      const g = c.createRadialGradient(this.W / 2, this.H / 2, Math.min(this.W, this.H) * 0.45, this.W / 2, this.H / 2, Math.max(this.W, this.H) * 0.75);
-      g.addColorStop(0, 'rgba(60,0,30,0)'); g.addColorStop(1, 'rgba(60,0,30,.35)'); this.vig = { g, w: this.W, h: this.H };
-    }
-    c.fillStyle = this.vig.g; c.fillRect(0, 0, this.W, this.H);
     if (this.mv) this.drawAmbient(now);
   }
   // dreamy parallax bokeh: big soft light orbs drifting slower than the ground (screen space)
@@ -154,20 +143,6 @@ export class Renderer {
     const c = this.c, S = w.segs, n = w.nseg, r = w.r, cols = w.colors, L = cols.length;
     let alpha = 1; if (w.spawnT > 0) alpha = 0.55 + 0.45 * Math.sin(t * 18); if (w.pu.ghost > 0) alpha = 0.45;
     c.globalAlpha = alpha;
-    if (hi) { // soft contact shadow under the body for depth
-      const sh = shadowSprite(), sr = r * 1.45, ox = r * 0.22, oy = r * 0.42; c.globalAlpha = alpha * 0.55;
-      for (let i = n - 1; i >= 0; i -= 2) { const x = S[i * 2] + ox, y = S[i * 2 + 1] + oy; if (inView(x, y, sr)) c.drawImage(sh, x - sr, y - sr, sr * 2, sr * 2); }
-      c.globalAlpha = alpha;
-    }
-    if (w.boosting && hi) {
-      c.globalCompositeOperation = 'lighter'; const g = glowSprite(w.glow, 64), rr = r * 2 * (1 + 0.08 * Math.sin(t * 20)); c.globalAlpha = alpha * 0.7;
-      for (let i = n - 1; i >= 0; i -= 2) { const x = S[i * 2], y = S[i * 2 + 1]; if (inView(x, y, rr)) c.drawImage(g, x - rr, y - rr, rr * 2, rr * 2); }
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = alpha;
-    } else if (hi && (w.isPlayer || w.kind === 'betu')) {
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha * 0.25; const g = glowSprite(w.glow, 64), rr = r * 1.7;
-      for (let i = n - 1; i >= 0; i -= 3) { const x = S[i * 2], y = S[i * 2 + 1]; if (inView(x, y, rr)) c.drawImage(g, x - rr, y - rr, rr * 2, rr * 2); }
-      c.globalCompositeOperation = 'source-over'; c.globalAlpha = alpha;
-    }
     for (let i = n - 1; i >= 1; i--) {
       const x = S[i * 2], y = S[i * 2 + 1], tail = n - 1 - i, rr = r * (tail < 4 ? 0.62 + tail * 0.095 : 1);
       if (!inView(x, y, rr)) continue;
