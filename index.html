@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ff4f8b">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Baba's Love Worm</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="application-name" content="Love Worm">
+<meta name="apple-mobile-web-app-title" content="Love Worm">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="A tiny love world made just for Baba 💕">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="icons/icon-512.png" as="image">
+<script>
+  // Catch the install prompt as early as possible (before the game modules load)
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__bip = e; window.dispatchEvent(new Event('bip-ready')); });
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<!-- In-game HUD -->
+<div id="hud" class="hidden">
+  <div id="leaderboard"><div class="lb-title">Top lovers <span id="lb-count"></span></div><ol id="lb-list"></ol><div id="lb-me"></div></div>
+  <div id="quest"><div class="q-icon">🎁</div><div class="q-body"><div id="q-text">Reach a weight of 500</div><div class="q-bar"><div id="q-fill"></div><span id="q-num">0/500</span></div></div></div>
+  <div id="timer" class="hidden">5:00</div>
+  <div id="topright"><div id="coins"><span class="coin-ico"></span><span id="coin-num">0</span></div><canvas id="minimap" width="140" height="140"></canvas></div>
+  <div id="killfeed"></div>
+  <div id="toast"></div>
+  <div id="boosters">
+    <button class="bst" data-pu="magnet"><span class="ico">🧲</span><b>0</b></button>
+    <button class="bst" data-pu="speed"><span class="ico">⚡</span><b>0</b></button>
+    <button class="bst" data-pu="zoom"><span class="ico">🔍</span><b>0</b></button>
+  </div>
+  <div id="active-pu"></div>
+  <button id="boost-btn"><span>💗</span><small>BOOST</small></button>
+  <button id="pause-btn">❚❚</button>
+  <div id="joy" class="hidden"><div id="joy-knob"></div></div>
+</div>
+
+<!-- Main menu -->
+<div id="menu" class="screen">
+  <div class="menu-left">
+    <h1 class="title"><span>Baba's</span> Love Worm</h1>
+    <div id="together"></div>
+    <button id="play-btn" class="big-btn">Play 💕</button>
+    <div class="row sel-row">
+      <button class="sel-btn" id="mode-btn"></button>
+      <button class="sel-btn" id="arena-btn"></button>
+    </div>
+    <nav class="dock">
+      <button id="shop-btn"><i>🛍️</i><span>Shop</span></button>
+      <button id="badges-btn"><i>🏅</i><span>Badges</span></button>
+      <button id="stats-btn"><i>📊</i><span>Stats</span></button>
+      <button id="letter-btn"><i>💌</i><span>Letter</span></button>
+      <button id="dk-daily"><i>🎁</i><span>Gift</span></button>
+      <button id="settings-btn"><i>⚙️</i><span>Settings</span></button>
+    </nav>
+  </div>
+  <div class="menu-right">
+    <div class="stat-card">
+      <div class="me-preview"><canvas id="skin-preview" width="360" height="120"></canvas></div>
+      <div class="stats" id="stats"></div>
+      <div class="card-foot"><div class="coins-big"><span class="coin-ico"></span><span id="menu-coins">0</span></div><button id="chest-btn" class="chest-mini hidden">🎁 <span>Open chest</span><b>0</b></button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Picker (modes / arenas / skins) -->
+<div id="picker" class="screen hidden">
+  <div class="panel">
+    <div class="panel-head"><h2 id="picker-title">Pick</h2><button class="x" data-close>✕</button></div>
+    <div id="picker-grid" class="grid"></div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="screen hidden">
+  <div class="panel">
+    <div class="panel-head"><h2>Settings</h2><button class="x" data-close>✕</button></div>
+    <div class="set-list">
+      <label>Controls <select id="set-controls"><option value="joystick">Floating joystick</option><option value="follow">Follow finger</option></select></label>
+      <label>Difficulty <select id="set-diff"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+      <label>Graphics <select id="set-quality"><option value="auto">Auto</option><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></label>
+      <label>Music <input type="range" id="set-music" min="0" max="100"></label>
+      <label>Sounds <input type="range" id="set-sfx" min="0" max="100"></label>
+      <label>Vibration <input type="checkbox" id="set-haptics"></label>
+    </div>
+  </div>
+</div>
+
+<!-- Pause -->
+<div id="pause" class="screen hidden">
+  <div class="panel small">
+    <h2>Paused <i class="emo">💤</i></h2>
+    <button class="big-btn" id="resume-btn">Resume</button>
+    <button class="pill" id="quit-btn">Back to menu</button>
+  </div>
+</div>
+
+<!-- Death / results -->
+<div id="death" class="screen hidden">
+  <div class="panel small">
+    <h2 id="death-title">Oh no, Baba! <i class="emo">🥺</i></h2>
+    <div id="death-sub"></div>
+    <div id="death-best" class="best-line hidden"></div>
+    <div class="death-stats" id="death-stats"></div>
+    <button class="big-btn" id="revive-btn">Revive 💖</button>
+    <button class="big-btn alt" id="again-btn">Play again</button>
+    <div class="row"><button class="pill" id="menu-btn">Menu</button><button id="death-chest" class="pill chest-pill hidden">🎁 Chests <b>0</b></button></div>
+  </div>
+</div>
+
+<div id="rotate" class="screen"><div class="rot-ico">📱↻</div><p>Turn your phone sideways, Baba 💕</p></div>
+
+<!-- Install gate: shown in the browser until the app is installed -->
+<div id="gate" class="hidden">
+  <div id="g-floaties"></div>
+  <div class="ig-wrap">
+    <div id="g-icon" class="ig-icon"><img src="icons/icon-512.png" alt="" draggable="false"><i class="ig-shine"></i></div>
+    <div class="ig-body">
+      <h1 class="ig-title">Baba's<br>Love Worm</h1>
+      <p class="ig-sub">A tiny world made just for you <i class="emo">💕</i></p>
+      <button id="g-btn" class="big-btn"><span id="g-btn-txt">Install the app</span><small id="g-btn-sub"></small></button>
+      <ol id="g-steps" class="hidden"></ol>
+      <div class="ig-done"><b>It's on your home screen! <i class="emo">🎉</i></b><span>Open <b>Love Worm</b> from there, my love <i class="emo">💗</i></span></div>
+      <p id="g-note"></p>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

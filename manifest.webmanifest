@@ -1,0 +1,31 @@
+{
+  "id": "./",
+  "name": "Baba's Love Worm",
+  "short_name": "Love Worm",
+  "description": "A tiny world of hearts, sweets and one very loved worm — made just for Baba.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#ff6fa6",
+  "theme_color": "#ff4f8b",
+  "categories": ["games", "entertainment"],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "icons/shot-1.jpg", "sizes": "1280x576", "type": "image/jpeg", "form_factor": "wide", "label": "Slither, grow and collect love" },
+    { "src": "icons/shot-2.jpg", "sizes": "1280x576", "type": "image/jpeg", "form_factor": "wide", "label": "Betu always by your side" }
+  ],
+  "related_applications": [
+    { "platform": "webapp", "url": "https://elliotlucid090806.github.io/baba-love-worm/manifest.webmanifest" }
+  ],
+  "prefer_related_applications": false
+}
