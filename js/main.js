@@ -153,7 +153,7 @@ $('dk-daily').onclick = () => openModal(async () => { if (P.mvPending()) await S
 // fast, reliable tap: fire on touch release (no waiting for the synthetic click), click as a fallback
 const tap = (el, fn) => { let t = 0; el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { t = performance.now(); fn(); } }); el.addEventListener('click', () => { if (performance.now() - t > 700) fn(); }); };
 tap($('chest-btn'), () => openModal(S.chest));
-$('death-chest').onclick = () => openModal(S.chest).then(() => state !== 'menu' && ui.death(ui._d));
+tap($('death-chest'), () => openModal(S.chest).then(() => state !== 'menu' && ui.death(ui._d)));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { sfx.click(); b.closest('.screen').classList.add('hidden'); });
 ui.bindSettings(k => {
   if (k === 'music' || k === 'sfx') { applyVolumes(); unlockAudio(); }

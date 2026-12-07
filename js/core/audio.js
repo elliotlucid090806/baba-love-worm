@@ -1,7 +1,10 @@
 // Music (<audio>) + tiny WebAudio synth for sound effects
 import { save } from './save.js';
-const music = new Audio('assets/music/those-eyes.mp3');
-music.loop = true; music.preload = 'auto';
+import { isInstalledApp } from '../ui/install.js';
+// the song only plays inside the installed app, never in a browser tab
+const APP = isInstalledApp();
+const music = APP ? new Audio('assets/music/those-eyes.mp3') : new Audio();
+music.loop = true; music.preload = APP ? 'auto' : 'none';
 let ctx = null, out = null, noiseBuf = null, boostSrc = null, boostGain = null, lastEat = 0;
 
 function ensure() {
@@ -18,11 +21,11 @@ export function applyVolumes() {
 }
 export function unlockAudio() {
   ensure(); if (ctx && ctx.state !== 'running') ctx.resume();
-  if (music.paused && save.settings.music > 0) music.play().catch(() => {});
+  if (APP && music.paused && save.settings.music > 0) music.play().catch(() => {});
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { music.pause(); ctx && ctx.suspend(); }
-  else if (ctx) { ctx.resume(); if (save.settings.music > 0) music.play().catch(() => {}); }
+  else if (ctx) { ctx.resume(); if (APP && save.settings.music > 0) music.play().catch(() => {}); }
 });
 
 function tone(f, dur, { type = 'sine', vol = 0.3, to = 0, at = 0, attack = 0.005 } = {}) {

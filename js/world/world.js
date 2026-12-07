@@ -125,7 +125,7 @@ export class World {
       if (this.chill || w.spawnT > 0 || w.kind === 'betu' || (w.isPlayer && w.pu.shield > 0)) { const d = Math.hypot(w.x, w.y), lim = this.R - w.r; if (d > lim) { w.x *= lim / d; w.y *= lim / d; } }
     }
     if (P.alive) this.stats.maxW = Math.max(this.stats.maxW, P.w);
-    this.buildGrids(); this.collide(); this.eat(dt); this.tickWorld(dt); this.updateFx(dt);
+    this.buildGrids(); this.collide(dt); this.eat(dt); this.tickWorld(dt); this.updateFx(dt);
   }
   buildGrids() {
     const g = this.sgrid; g.clear(); this.gw = this.worms.slice();
@@ -133,8 +133,8 @@ export class World {
     const fg = this.fgrid; fg.clear();
     this.food.forEach((f, i) => { if (!f.gone) fg.add(f.x, f.y, i, 0); });
   }
-  collide() {
-    const g = this.sgrid, P = this.player, B = this.betu; this.hugCd -= 1 / 60;
+  collide(dt) {
+    const g = this.sgrid, P = this.player, B = this.betu; this.hugCd -= dt;
     for (const w of this.worms) {
       if (!w.alive) continue;
       const d2 = w.x * w.x + w.y * w.y;
@@ -194,10 +194,10 @@ export class World {
   }
   tickWorld(dt) {
     // fade dropped food, compact array
-    let j = 0; const F = this.food;
-    for (let i = 0; i < F.length; i++) { const f = F[i]; f.ph += dt; if (f.life !== Infinity) { f.life -= dt; if (f.life <= 0) f.gone = true; } if (!f.gone) F[j++] = f; }
+    let j = 0, live = 0; const F = this.food;
+    for (let i = 0; i < F.length; i++) { const f = F[i]; f.ph += dt; if (f.life !== Infinity) { f.life -= dt; if (f.life <= 0) f.gone = true; } if (!f.gone) { F[j++] = f; if (!f.death) live++; } }
     F.length = j;
-    let need = CFG.FOOD_TARGET - this.food.filter(f => !f.death).length; for (let i = 0; i < Math.min(need, 25); i++) this.spawnFood();
+    let need = CFG.FOOD_TARGET - live; for (let i = 0; i < Math.min(need, 25); i++) this.spawnFood();
     // respawns
     for (let i = this.respawnQ.length - 1; i >= 0; i--) { this.respawnQ[i] -= dt; if (this.respawnQ[i] <= 0) { this.respawnQ.splice(i, 1); this.spawnBot(false); } }
     const dead = this.worms.filter(w => !w.alive && w.kind === 'bot'); if (dead.length > 40) this.worms = this.worms.filter(w => w.alive || w.kind !== 'bot');

@@ -1,5 +1,5 @@
 // Offline-first-ish: network first (so updates land), cache fallback after a short wait.
-const CACHE = 'baba-love-worm-v5';
+const CACHE = 'baba-love-worm-v6';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest',
   'js/main.js', 'js/config.js', 'js/ai/bot.js', 'js/art/arenas.js', 'js/art/cosmetics.js', 'js/art/food.js', 'js/art/skins.js', 'js/art/util.js',

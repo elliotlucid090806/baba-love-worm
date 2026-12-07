@@ -138,7 +138,7 @@ export function chest() {
       if (busy) return;
       if (st.classList.contains('open')) { // reset for the next one
         if (save.chests <= 0) return finish();
-        st.classList.remove('open'); card.classList.add('hidden'); go.textContent = 'Open 🎁'; return;
+        st.classList.remove('open'); card.classList.add('hidden'); go.textContent = 'Open 🎁';
       }
       if (save.chests <= 0) return finish();
       busy = true; st.classList.add('shake'); sfx.click(); haptic(15);
