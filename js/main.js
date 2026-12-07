@@ -150,7 +150,9 @@ $('badges-btn').onclick = () => openModal(S.badges);
 $('stats-btn').onclick = () => openModal(S.stats);
 $('letter-btn').onclick = () => openModal(S.letter);
 $('dk-daily').onclick = () => openModal(async () => { if (P.mvPending()) await S.mv(); await S.daily(); });
-$('chest-btn').onclick = () => openModal(S.chest);
+// fast, reliable tap: fire on touch release (no waiting for the synthetic click), click as a fallback
+const tap = (el, fn) => { let t = 0; el.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { t = performance.now(); fn(); } }); el.addEventListener('click', () => { if (performance.now() - t > 700) fn(); }); };
+tap($('chest-btn'), () => openModal(S.chest));
 $('death-chest').onclick = () => openModal(S.chest).then(() => state !== 'menu' && ui.death(ui._d));
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { sfx.click(); b.closest('.screen').classList.add('hidden'); });
 ui.bindSettings(k => {
@@ -161,9 +163,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setPa
 
 // ---------- loop
 function frame(now) { requestAnimationFrame(frame); tick(now); }
+let sdt = 1 / 60, coverN = 0, slowN = 0;
 function tick(now) {
   let dt = Math.min((now - last) / 1000, 0.1); last = now;
-  if (state === 'menu') { updateDemo(dt); R.draw(demo, now); hudT += dt; if (hudT > 0.25) { hudT = 0; ui.together(); } return; }
+  // smooth out rAF jitter so motion glides evenly (big hitches pass straight through)
+  sdt = Math.abs(dt - sdt) < sdt * 0.5 ? sdt + (dt - sdt) * 0.2 : dt; dt = sdt;
+  if (state === 'menu') { updateDemo(dt); if (!modalOpen || (coverN++ & 3) === 0) R.draw(demo, now); hudT += dt; if (hudT > 0.25) { hudT = 0; ui.together(); } return; }
   if (!W) return;
   if (state === 'play' || state === 'dying') {
     const steps = Math.ceil(dt / (1 / 30)), h = dt / steps, me = W.player;
@@ -187,7 +192,7 @@ function tick(now) {
   // auto quality
   if (save.settings.quality === 'auto' && state === 'play') {
     fpsAcc += dt; fpsN++; fpsT += dt;
-    if (fpsT > 3) { const fps = fpsN / fpsAcc; fpsAcc = fpsN = fpsT = 0; if (fps < 45 && q !== 'low') { q = q === 'high' ? 'med' : 'low'; R.setQuality(q); document.body.classList.toggle('lowq', q === 'low'); } }
+    if (fpsT > 4) { const fps = fpsN / fpsAcc; fpsAcc = fpsN = fpsT = 0; slowN = playT > 6 && fps < 40 ? slowN + 1 : 0; if (slowN >= 2 && q !== 'low') { slowN = 0; q = q === 'high' ? 'med' : 'low'; R.setQuality(q); document.body.classList.toggle('lowq', q === 'low'); } }
   }
 }
 function checkQuest() {

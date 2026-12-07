@@ -1,6 +1,6 @@
 // Canvas2D renderer: arena, food, worms, faces, labels, particles, minimap
 import { TAU, clamp } from '../config.js';
-import { segSprite, glowSprite, faceSprite, FACE_SCALE, drawCrown } from '../art/skins.js';
+import { segSprite, shadowSprite, glowSprite, faceSprite, FACE_SCALE, drawCrown } from '../art/skins.js';
 import { foodSprite, orbSprite, heartSprite } from '../art/food.js';
 import { arenaTile, ARENA, TILE } from '../art/arenas.js';
 import { makeCanvas } from '../art/util.js';
@@ -54,6 +54,12 @@ export class Renderer {
     c.beginPath(); c.arc(0, 0, R, 0, TAU);
     c.lineWidth = 26; c.strokeStyle = this.A.border + '44'; c.stroke(); c.lineWidth = 9; c.strokeStyle = this.A.border; c.stroke();
     c.lineWidth = 3; c.strokeStyle = '#fff'; c.stroke();
+    if (hi) { // soft pulsing neon rim around the world edge
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.32 + 0.14 * Math.sin(W.t * 2.2);
+      c.lineWidth = 70; c.strokeStyle = this.A.border + '30'; c.stroke(); c.lineWidth = 30; c.strokeStyle = this.A.border + '55'; c.stroke();
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+      this.drawBokeh(W.t, s); c.setTransform(k, 0, 0, k, ox * this.dpr, oy * this.dpr);
+    }
     // food glow (additive) then sprites
     const t = W.t, F = W.food, vis = [];
     for (let i = 0; i < F.length; i++) { const f = F[i]; if (!f.gone && inView(f.x, f.y, 40)) vis.push(f); }
@@ -115,6 +121,21 @@ export class Renderer {
     c.fillStyle = this.vig.g; c.fillRect(0, 0, this.W, this.H);
     if (this.mv) this.drawAmbient(now);
   }
+  // dreamy parallax bokeh: big soft light orbs drifting slower than the ground (screen space)
+  drawBokeh(t, s) {
+    const c = this.c, W = this.W, H = this.H, A = this.bok || (this.bok = Array.from({ length: 16 }, (_, i) => ({
+      x: Math.random(), y: Math.random(), z: 0.25 + Math.random() * 0.5, r: 40 + Math.random() * 110, ph: Math.random() * 6, sp: 0.4 + Math.random() * 0.8,
+      col: ['#ffffff', '#ffd1e3', '#ffcf4a', '#ff8ad8'][i % 4] })));
+    c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.globalCompositeOperation = 'lighter';
+    const bw = W + 300, bh = H + 300, col = this.A.dark ? 1 : 0.7;
+    for (const b of A) {
+      const px = (((b.x * bw - this.cam.x * s * b.z + Math.sin(t * 0.1 * b.sp + b.ph) * 40) % bw) + bw) % bw - 150;
+      const py = (((b.y * bh - this.cam.y * s * b.z - t * 6 * b.sp) % bh) + bh) % bh - 150;
+      c.globalAlpha = (0.1 + 0.07 * Math.sin(t * b.sp + b.ph)) * col;
+      c.drawImage(glowSprite(b.col, 128), px - b.r, py - b.r, b.r * 2, b.r * 2);
+    }
+    c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
+  }
   // monthversary: soft petals + hearts drifting down over the screen
   drawAmbient(now) {
     const c = this.c, W = this.W, H = this.H, dt = Math.min(0.1, (now - (this.ambT || now)) / 1000); this.ambT = now;
@@ -133,6 +154,11 @@ export class Renderer {
     const c = this.c, S = w.segs, n = w.nseg, r = w.r, cols = w.colors, L = cols.length;
     let alpha = 1; if (w.spawnT > 0) alpha = 0.55 + 0.45 * Math.sin(t * 18); if (w.pu.ghost > 0) alpha = 0.45;
     c.globalAlpha = alpha;
+    if (hi) { // soft contact shadow under the body for depth
+      const sh = shadowSprite(), sr = r * 1.45, ox = r * 0.22, oy = r * 0.42; c.globalAlpha = alpha * 0.55;
+      for (let i = n - 1; i >= 0; i -= 2) { const x = S[i * 2] + ox, y = S[i * 2 + 1] + oy; if (inView(x, y, sr)) c.drawImage(sh, x - sr, y - sr, sr * 2, sr * 2); }
+      c.globalAlpha = alpha;
+    }
     if (w.boosting && hi) {
       c.globalCompositeOperation = 'lighter'; const g = glowSprite(w.glow, 64), rr = r * 2 * (1 + 0.08 * Math.sin(t * 20)); c.globalAlpha = alpha * 0.7;
       for (let i = n - 1; i >= 0; i -= 2) { const x = S[i * 2], y = S[i * 2 + 1]; if (inView(x, y, rr)) c.drawImage(g, x - rr, y - rr, rr * 2, rr * 2); }

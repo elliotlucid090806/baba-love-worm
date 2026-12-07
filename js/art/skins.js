@@ -30,14 +30,29 @@ export const SKIN = Object.fromEntries(SKINS.map(s => [s.id, s]));
 export const BOT_SKINS = SKINS.filter(s => !s.excl && (!s.face || s.face === 'crown')).map(s => s.id);
 
 const segCache = new Map();
-const SEG_PX = 64;
+const SEG_PX = 112;
+// glossy 3D body ball: key light top-left, soft core, rim light underneath, thin contact ring so overlapping segments read as scales
 export function segSprite(color) {
   let c = segCache.get(color); if (c) return c;
-  c = makeCanvas(SEG_PX); const x = c.getContext('2d'), r = SEG_PX / 2;
-  const g = x.createRadialGradient(r * 0.7, r * 0.62, r * 0.08, r, r, r);
-  g.addColorStop(0, lighten(color, 0.55)); g.addColorStop(0.55, color); g.addColorStop(0.9, darken(color, 0.1)); g.addColorStop(1, darken(color, 0.28));
-  circle(x, r, r, r - 0.5, g);
+  c = makeCanvas(SEG_PX); const x = c.getContext('2d'), r = SEG_PX / 2, R = r - 1.5;
+  const g = x.createRadialGradient(r * 0.7, r * 0.6, r * 0.04, r * 1.02, r * 1.04, R);
+  g.addColorStop(0, lighten(color, 0.7)); g.addColorStop(0.28, lighten(color, 0.22)); g.addColorStop(0.62, color); g.addColorStop(0.88, darken(color, 0.16)); g.addColorStop(1, darken(color, 0.38));
+  circle(x, r, r, R, g);
+  x.save(); x.beginPath(); x.arc(r, r, R, 0, Math.PI * 2); x.clip();
+  const rim = x.createLinearGradient(0, r * 1.25, 0, r * 2); rim.addColorStop(0, 'rgba(255,255,255,0)'); rim.addColorStop(1, 'rgba(255,255,255,.28)');
+  x.beginPath(); x.arc(r, r * 1.55, R * 0.82, 0, Math.PI * 2); x.lineWidth = R * 0.16; x.strokeStyle = rim; x.stroke();
+  x.restore();
+  ellipse(x, r * 0.66, r * 0.5, R * 0.3, R * 0.15, -0.55, 'rgba(255,255,255,.5)');
+  circle(x, r * 0.56, r * 0.44, R * 0.07, 'rgba(255,255,255,.85)');
+  x.beginPath(); x.arc(r, r, R - 0.8, 0, Math.PI * 2); x.lineWidth = 2.2; x.strokeStyle = 'rgba(40,0,20,.22)'; x.stroke();
   segCache.set(color, c); return c;
+}
+let shadowC = null;
+export function shadowSprite() {
+  if (shadowC) return shadowC;
+  shadowC = makeCanvas(64); const x = shadowC.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(25,0,14,.55)'); g.addColorStop(0.55, 'rgba(25,0,14,.32)'); g.addColorStop(1, 'rgba(25,0,14,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); return shadowC;
 }
 
 const glowCache = new Map();
